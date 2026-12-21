@@ -133,16 +133,17 @@ import type {
 interface UserConfig {
   /**
    * Data source configuration
-   * - string: OpenAPI URL or local file path
-   * - object: Apifox project configuration
+   * - string: OpenAPI URL, local file path, or inline content
+   * - URL / Buffer / Readable: OpenAPI document source
+   * - plain object: OpenAPI document object
+   * - object with projectId: Apifox project configuration
    * See [InputSource | ApifoxConfig](https://www.npmjs.com/package/api-codegen-universal)
    */
   input: InputSource | ApifoxConfig;
 
   /**
    * Explicitly specify mode (optional)
-   * Defaults to 'openapi' if input is string
-   * Defaults to 'apifox' if input is object
+   * Auto-detected when omitted: string / URL / Buffer / Readable / OpenAPI document object → 'openapi', object with projectId → 'apifox'
    */
   mode?: 'openapi' | 'apifox';
 

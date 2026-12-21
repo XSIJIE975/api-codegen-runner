@@ -133,16 +133,17 @@ import type {
 interface UserConfig {
   /**
    * 数据源配置
-   * - string: OpenAPI URL 或本地文件路径
-   * - object: Apifox 项目配置
+   * - string: OpenAPI URL、本地文件路径或内联内容
+   * - URL / Buffer / Readable: OpenAPI 文档来源
+   * - 普通对象: OpenAPI 文档对象
+   * - 含 projectId 的对象: Apifox 项目配置
    * 详见 [InputSource | ApifoxConfig](https://www.npmjs.com/package/api-codegen-universal)
    */
   input: InputSource | ApifoxConfig;
 
   /**
    * 显式指定模式 (可选)
-   * 如果 input 是字符串默认为 'openapi'
-   * 如果 input 是对象默认为 'apifox'
+   * 未指定时自动识别：字符串 / URL / Buffer / Readable / OpenAPI 文档对象 → 'openapi'，含 projectId 的对象 → 'apifox'
    */
   mode?: 'openapi' | 'apifox';
 

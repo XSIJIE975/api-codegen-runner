@@ -15,14 +15,17 @@ export interface UserConfig {
   clean?: boolean;
   /**
    * 数据源
-   * - 字符串: 视为 OpenAPI URL 或 本地文件路径
-   * - 对象: 视为 Apifox 配置
+   * - 字符串: OpenAPI URL、本地文件路径或内联内容
+   * - URL / Buffer / Readable: OpenAPI 文档来源
+   * - 普通对象: 视为 OpenAPI 文档对象
+   * - 含 projectId 的对象: 视为 Apifox 配置
    */
   input: InputSource | ApifoxConfig;
   /**
    * 显式指定模式 (可选)
-   * 如果 input 是字符串默认为 'openapi'
-   * 如果 input 是对象默认为 'apifox'
+   * 未指定时按 input 形态自动识别：
+   * - 字符串 / URL / Buffer / Readable / OpenAPI 文档对象 → 'openapi'
+   * - 含 projectId 的对象 → 'apifox'
    */
   mode?: 'openapi' | 'apifox';
 
