@@ -6,24 +6,58 @@ import type {
 } from 'api-codegen-universal';
 import { logger } from '../utils/logger';
 import { UserConfig } from '../types';
+import {
+  isApifoxConfigObject,
+  isBuffer,
+  isOpenApiDocumentObject,
+  isReadableStream,
+} from './inputShape';
+
+/**
+ * 自动识别适配器类型（未显式指定 mode 时）。
+ * 判定规则与配置校验保持一致：
+ * - 非空字符串 / URL / Buffer / Readable / OpenAPI 文档对象 → openapi
+ * - 含 projectId 与 token 的对象 → apifox
+ * - 其他输入抛出错误
+ */
+export function detectAdapterType(
+  input: unknown,
+  mode?: UserConfig['mode'],
+): 'openapi' | 'apifox' {
+  if (mode) return mode;
+
+  if (isApifoxConfigObject(input)) return 'apifox';
+
+  if (typeof input === 'string') {
+    if (input.length > 0) return 'openapi';
+  } else if (
+    input instanceof URL ||
+    isBuffer(input) ||
+    isReadableStream(input) ||
+    isOpenApiDocumentObject(input)
+  ) {
+    return 'openapi';
+  }
+
+  throw new Error(
+    '无法自动识别 input 类型，请在配置中显式指定 mode: "openapi" | "apifox"',
+  );
+}
+
+function describeInput(input: unknown): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.toString();
+  if (isBuffer(input)) return 'buffer';
+  if (isReadableStream(input)) return 'stream';
+  return 'inline OpenAPI document';
+}
 
 export class DataLoader {
   async load(config: UserConfig): Promise<StandardOutput> {
     const { input, mode, requestConfig } = config;
 
     // 1. 自动判断模式
-    let adapterType = mode;
-    if (!adapterType) {
-      if (typeof input === 'string') {
-        adapterType = 'openapi';
-      } else if (typeof input === 'object' && 'projectId' in input) {
-        adapterType = 'apifox';
-      } else {
-        throw new Error(
-          '无法自动识别 input 类型，请在配置中显式指定 mode: "openapi" | "apifox"',
-        );
-      }
-    }
+    const adapterType = detectAdapterType(input, mode);
 
     logger.info(`Using adapter type: ${adapterType}`);
 
@@ -38,7 +72,7 @@ export class DataLoader {
       const adapter = new ApifoxAdapter();
       data = await adapter.parse(input as ApifoxConfig, requestConfig);
     } else {
-      logger.info(`Fetching OpenAPI Schema: ${input}...`);
+      logger.info(`Fetching OpenAPI Schema: ${describeInput(input)}...`);
       const adapter = new OpenAPIAdapter();
       data = await adapter.parse(input as InputSource, requestConfig);
     }
